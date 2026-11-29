@@ -25,12 +25,11 @@
     <button id="btn-empezar" type="button">Abrir sorpresa</button>
   </header>
 
-  <!-- 2. Música MP3 Guardada + Animación por Canción -->
+  <!-- 2. Música MP3 Precargada + Animación por Canción -->
   <section id="musica">
     <h2>Canciones que me recuerdan a ti</h2>
     <div class="controles-musica">
       
-      <!-- Escenario animado con vinilo, bailarines y ecualizador -->
       <div class="escenario-baile">
         <span class="bailarin" id="bailarin-1">💃</span>
         
@@ -42,24 +41,16 @@
       </div>
 
       <div class="info-pista">
-        <p id="nombre-cancion">Selecciona o agrega una canción</p>
+        <p id="nombre-cancion">Selecciona una canción</p>
         <small id="estado-fiesta">Dale Play para encender la fiesta</small>
-        <!-- Barras de ritmo animadas -->
         <div class="ecualizador" id="ecualizador">
           <span></span><span></span><span></span><span></span><span></span>
         </div>
       </div>
 
-      <!-- Reproductor MP3 -->
       <audio id="reproductor-mp3" controls></audio>
 
-      <!-- Botón para agregar canciones MP3 y que queden guardadas -->
-      <label for="input-mp3-local" class="btn-subir-mp3">
-        ➕ Agregar canciones MP3 (se guardan solas)
-      </label>
-      <input type="file" id="input-mp3-local" accept="audio/*" multiple hidden>
-
-      <!-- Lista de canciones guardadas con botón de reproducir y borrar -->
+      <!-- Lista de canciones del proyecto -->
       <div id="lista-canciones" class="lista-canciones"></div>
 
     </div>
@@ -98,23 +89,22 @@
   </section>
 
   <script>
-    // --- BASE DE DATOS LOCAL (INDEXEDDB) PARA QUE NO SE BORREN AL ACTUALIZAR ---
-    let db;
-    const solicitudDB = indexedDB.open("PlaylistCumpleDB", 1);
-
-    solicitudDB.onupgradeneeded = function(e) {
-      db = e.target.result;
-      if (!db.objectStoreNames.contains("canciones")) {
-        db.createObjectStore("canciones", { keyPath: "id", autoIncrement: true });
+    // TUS 3 CANCIONES REALES YA CONECTADAS
+    const cancionesProyecto = [
+      { 
+        titulo: "Reik - Ya Me Enteré", 
+        archivo: "musica/Y2Mate.is - Reik - Ya Me Enter letra.mp3" 
+      },
+      { 
+        titulo: "Fresto - Me Hace Daño Verte", 
+        archivo: "musica/Me Hace Daño Verte, Fresto Music - Video Oficial - FRESTO.mp3" 
+      },
+      { 
+        titulo: "Vicente Fernández - Un Millón de Primaveras", 
+        archivo: "musica/Y2Mate.is - Vicente Fernndez - Un Milln de Primaveras Letra.mp3" 
       }
-    };
+    ];
 
-    solicitudDB.onsuccess = function(e) {
-      db = e.target.result;
-      cargarCancionesGuardadas();
-    };
-
-    // --- ELEMENTOS DE MÚSICA Y ANIMACIÓN ---
     const reproductor = document.getElementById("reproductor-mp3");
     const contenedorDisco = document.getElementById("contenedor-disco");
     const lucesFiesta = document.getElementById("luces-fiesta");
@@ -125,16 +115,13 @@
     const ecualizador = document.getElementById("ecualizador");
     const estadoFiesta = document.getElementById("estado-fiesta");
     const nombreCancion = document.getElementById("nombre-cancion");
-    const inputMp3Local = document.getElementById("input-mp3-local");
     const listaCancionesDiv = document.getElementById("lista-canciones");
     const btnEmpezar = document.getElementById("btn-empezar");
 
     let intervaloNotas = null;
-    let urlActual = null;
-    let idCancionActual = null;
+    let indiceActual = 0;
     let temaActual = 0;
 
-    // 3 ambientes visuales distintos para que cada canción tenga su propio estilo
     const temasAnimacion = [
       { nombre: "Modo Discoteca Pastel", simbolos: ["🎵", "🎶", "✨", "💖", "⭐"], claseLuz: "tema-disco" },
       { nombre: "Modo Lluvia de Corazones", simbolos: ["❤️", "💕", "💗", "🌸", "🎶"], claseLuz: "tema-corazones" },
@@ -187,127 +174,49 @@
     reproductor.addEventListener("pause", apagarFiesta);
     reproductor.addEventListener("ended", apagarFiesta);
 
-    // Guardar archivos MP3 seleccionados en IndexedDB
-    inputMp3Local.addEventListener("change", function(evento) {
-      const archivos = Array.from(evento.target.files);
-      if (archivos.length === 0 || !db) return;
+    function dibujarLista() {
+      listaCancionesDiv.innerHTML = "";
+      cancionesProyecto.forEach(function(cancion, indice) {
+        const fila = document.createElement("div");
+        fila.className = "item-cancion" + (indice === indiceActual ? " activa" : "");
 
-      const transaccion = db.transaction(["canciones"], "readwrite");
-      const almacen = transaccion.objectStore("canciones");
-
-      archivos.forEach(function(archivo) {
-        const nombreLimpio = archivo.name.replace(/\.[^/.]+$/, "");
-        almacen.add({
-          nombre: nombreLimpio,
-          archivo: archivo,
-          tema: Math.floor(Math.random() * temasAnimacion.length)
+        const btnTocar = document.createElement("button");
+        btnTocar.type = "button";
+        btnTocar.className = "btn-tocar-item";
+        btnTocar.textContent = "▶ " + cancion.titulo;
+        btnTocar.addEventListener("click", function() {
+          seleccionarCancion(indice, true);
         });
+
+        fila.appendChild(btnTocar);
+        listaCancionesDiv.appendChild(fila);
       });
-
-      transaccion.oncomplete = function() {
-        inputMp3Local.value = "";
-        cargarCancionesGuardadas(true);
-      };
-    });
-
-    // Mostrar todas las canciones guardadas en pantalla
-    function cargarCancionesGuardadas(reproducirUltima) {
-      if (!db) return;
-      const transaccion = db.transaction(["canciones"], "readonly");
-      const almacen = transaccion.objectStore("canciones");
-      const peticion = almacen.getAll();
-
-      peticion.onsuccess = function() {
-        const canciones = peticion.result;
-        listaCancionesDiv.innerHTML = "";
-
-        if (canciones.length === 0) {
-          listaCancionesDiv.innerHTML = "<small class='sin-canciones'>Aún no hay canciones guardadas. Toca el botón de arriba para agregar.</small>";
-          return;
-        }
-
-        canciones.forEach(function(item, indice) {
-          const fila = document.createElement("div");
-          fila.className = "item-cancion" + (item.id === idCancionActual ? " activa" : "");
-
-          const btnTocar = document.createElement("button");
-          btnTocar.type = "button";
-          btnTocar.className = "btn-tocar-item";
-          btnTocar.textContent = "▶ " + item.nombre;
-          btnTocar.addEventListener("click", function() {
-            reproducirItem(item, indice);
-          });
-
-          const btnBorrar = document.createElement("button");
-          btnBorrar.type = "button";
-          btnBorrar.className = "btn-borrar-item";
-          btnBorrar.title = "Borrar canción";
-          btnBorrar.textContent = "🗑️";
-          btnBorrar.addEventListener("click", function() {
-            borrarCancion(item.id);
-          });
-
-          fila.appendChild(btnTocar);
-          fila.appendChild(btnBorrar);
-          listaCancionesDiv.appendChild(fila);
-        });
-
-        // Si recién agregaste una canción, la reproduce de una vez
-        if (reproducirUltima && canciones.length > 0) {
-          const ultima = canciones[canciones.length - 1];
-          reproducirItem(ultima, canciones.length - 1);
-        } else if (!reproductor.src && canciones.length > 0) {
-          // Al abrir o actualizar la página, deja lista la primera canción
-          prepararItem(canciones[0], 0);
-        }
-      };
     }
 
-    function prepararItem(item, indice) {
-      if (urlActual) URL.revokeObjectURL(urlActual);
-      urlActual = URL.createObjectURL(item.archivo);
-      idCancionActual = item.id;
+    function seleccionarCancion(indice, reproducirAhora) {
+      const cancion = cancionesProyecto[indice];
+      if (!cancion) return;
+
+      indiceActual = indice;
       temaActual = indice % temasAnimacion.length;
-      reproductor.src = urlActual;
-      nombreCancion.textContent = "🎵 " + item.nombre;
-      marcarActivaEnLista();
+      // encodeURI asegura que los espacios y la 'ñ' funcionen perfecto en el celular
+      reproductor.src = encodeURI(cancion.archivo);
+      nombreCancion.textContent = "🎵 " + cancion.titulo;
+      dibujarLista();
+
+      if (reproducirAhora) {
+        reproductor.play();
+      }
     }
 
-    function reproducirItem(item, indice) {
-      prepararItem(item, indice);
-      reproductor.play();
+    if (cancionesProyecto.length > 0) {
+      seleccionarCancion(0, false);
     }
 
-    function marcarActivaEnLista() {
-      cargarCancionesGuardadas(false);
-    }
-
-    // Borrar canción de IndexedDB y actualizar lista
-    function borrarCancion(id) {
-      if (!db) return;
-      const transaccion = db.transaction(["canciones"], "readwrite");
-      const almacen = transaccion.objectStore("canciones");
-      almacen.delete(id);
-
-      transaccion.oncomplete = function() {
-        if (id === idCancionActual) {
-          reproductor.pause();
-          reproductor.removeAttribute("src");
-          reproductor.load();
-          idCancionActual = null;
-          nombreCancion.textContent = "Canción eliminada";
-          apagarFiesta();
-        }
-        cargarCancionesGuardadas(false);
-      };
-    }
-
-    // --- BOTÓN ABRIR SORPRESA (SOLO BAJA SUAVE, NO TOCA LA MÚSICA) ---
     btnEmpezar.addEventListener("click", function() {
       document.getElementById("musica").scrollIntoView({ behavior: "smooth" });
     });
 
-    // --- CARPETA Y FOTOS AMPLIABLES ---
     const btnRecuerdo = document.getElementById("btn-recuerdo");
     const contenidoRecuerdo = document.getElementById("contenido-recuerdo");
     const btnCerrarRecuerdo = document.getElementById("btn-cerrar-recuerdo");
