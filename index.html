@@ -12,16 +12,38 @@
   <header id="inicio">
     <h1>Feliz Cumpleaños</h1>
     <p>Hice este pequeño rincón pensando en ti.</p>
-    <button id="btn-empezar">Abrir sorpresa</button>
+    <button id="btn-empezar" type="button">Abrir sorpresa</button>
   </header>
 
-  <!-- 2. Música -->
+  <!-- 2. Música (Mini YouTube para celular) -->
   <section id="musica">
     <h2>Canciones que me recuerdan a ti</h2>
-    <audio id="reproductor" src="assets/audio/cancion1.mp3"></audio>
     <div class="controles-musica">
-      <button id="btn-play">▶ Reproducir / Pausar</button>
-      <p id="nombre-cancion">Nombre de la canción - Artista</p>
+      
+      <!-- Mini reproductor con tu canción ya cargada -->
+      <div id="mini-youtube">
+        <iframe 
+          id="video-youtube"
+          src="https://www.youtube-nocookie.com/embed/0ElD2qJ5ZoU" 
+          title="Mini YouTube"
+          frameborder="0" 
+          referrerpolicy="strict-origin-when-cross-origin"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+          allowfullscreen>
+        </iframe>
+      </div>
+
+      <!-- Cajita opcional por si quiere poner otra canción -->
+      <input 
+        type="text" 
+        id="input-cancion" 
+        placeholder="Pega otro link de YouTube o escribe una canción..."
+      >
+      <div class="botones-musica">
+        <button id="btn-play" type="button">▶ Reproducir aquí</button>
+        <button id="btn-buscar-yt" type="button">🔍 Buscar</button>
+      </div>
+
     </div>
   </section>
 
@@ -39,8 +61,8 @@
         </button>
 
         <div id="contenido-recuerdo" hidden>
-          <img src="img/cita.jpeg" alt="Recuerdo especial" class="foto-mediana">
-          <img src="img/recuerdo.jpeg" alt="Recuerdo especial" class="foto-mediana">
+          <img src="img/cita.jpeg" alt="Recuerdo especial 1" class="foto-mediana">
+          <img src="img/recuerdo.jpeg" alt="Recuerdo especial 2" class="foto-mediana">
           <p>Un recuerdo especial ❤️</p>
           <button id="btn-cerrar-recuerdo" type="button">
             Cerrar carpeta
@@ -60,18 +82,47 @@
   <script src="script.js"></script>
 
   <script>
+    // --- MINI YOUTUBE ---
+    const inputCancion = document.getElementById("input-cancion");
+    const btnPlay = document.getElementById("btn-play");
+    const btnBuscarYt = document.getElementById("btn-buscar-yt");
+    const videoYoutube = document.getElementById("video-youtube");
+
+    function obtenerIdYoutube(texto) {
+      const regex = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+      const coincidencia = texto.match(regex);
+      return coincidencia ? coincidencia[1] : null;
+    }
+
+    btnPlay.addEventListener("click", function() {
+      const valor = inputCancion.value.trim();
+      const id = obtenerIdYoutube(valor) || (valor.length === 11 ? valor : null);
+
+      if (id) {
+        videoYoutube.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`;
+      } else if (valor !== "") {
+        window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(valor)}`, "_blank");
+      }
+    });
+
+    btnBuscarYt.addEventListener("click", function() {
+      const texto = inputCancion.value.trim();
+      if (texto !== "") {
+        window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(texto)}`, "_blank");
+      }
+    });
+
+    // --- CARPETA Y FOTOS AMPLIABLES ---
     const btnRecuerdo = document.getElementById("btn-recuerdo");
     const contenidoRecuerdo = document.getElementById("contenido-recuerdo");
     const btnCerrarRecuerdo = document.getElementById("btn-cerrar-recuerdo");
     const fotosRecuerdo = document.querySelectorAll(".foto-mediana");
 
-    // Abrir carpeta
     btnRecuerdo.addEventListener("click", function() {
       contenidoRecuerdo.hidden = false;
       btnRecuerdo.hidden = true;
     });
 
-    // Cerrar carpeta (quita el zoom de todas las fotos)
     btnCerrarRecuerdo.addEventListener("click", function() {
       contenidoRecuerdo.hidden = true;
       btnRecuerdo.hidden = false;
@@ -80,7 +131,6 @@
       });
     });
 
-    // Agrandar o achicar cualquier foto al tocarla
     fotosRecuerdo.forEach(function(foto) {
       foto.addEventListener("click", function() {
         foto.classList.toggle("agrandada");
