@@ -1,14 +1,48 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width= Codigo visual  initial-scale=1.0">
-    <title>Página</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feliz Cumpleaños</title>
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-    <h1>Para Liyo</h1>
-    <p>Este es una pequeño espacio q estoy contruyendo para hasgo los mejores goles en effoball.</p>
-    <br>
-    <p>Hola Mundo</p>
+
+  <!-- 1. Bienvenida -->
+  <header id="inicio">
+    <h1>Feliz Cumpleaños</h1>
+    <p>Hice este pequeño rincón pensando en ti.</p>
+    <button id="btn-empezar">Abrir sorpresa</button>
+  </header>
+
+  <!-- 2. Música -->
+  <section id="musica">
+    <h2>Canciones que me recuerdan a ti</h2>
+    <audio id="reproductor" src="assets/audio/cancion1.mp3"></audio>
+    <div class="controles-musica">
+      <button id="btn-play">▶ Reproducir / Pausar</button>
+      <p id="nombre-cancion">Nombre de la canción - Artista</p>
+    </div>
+  </section>
+
+  <!-- 3. Galería -->
+  <section id="galeria">
+    <h2>Momentos y recuerdos</h2>
+    <div class="grid-fotos">
+      <div class="tarjeta-foto">
+        <img src="assets/img/foto1.jpg" alt="Recuerdo 1">
+        <p>Descripción corta de este momento.</p>
+      </div>
+      <!-- Pueden duplicar esta tarjeta para más fotos -->
+    </div>
+  </section>
+
+  <!-- 4. Carta -->
+  <section id="carta">
+    <h2>Para ti</h2>
+    <p>Aquí va tu mensaje de cumpleaños...</p>
+  </section>
+
+  <script src="js/main.js"></script>
 </body>
 </html>
