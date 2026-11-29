@@ -8,6 +8,16 @@
 </head>
 <body>
 
+  <!-- Luces de fiesta y bola de discoteca dibujada en CSS -->
+  <div id="luces-fiesta" aria-hidden="true"></div>
+  <div id="contenedor-disco" aria-hidden="true">
+    <div class="hilo-disco"></div>
+    <div class="bola-disco">
+      <div class="reflejos-disco"></div>
+    </div>
+  </div>
+  <div id="contenedor-particulas" aria-hidden="true"></div>
+
   <!-- 1. Bienvenida -->
   <header id="inicio">
     <h1>Feliz Cumpleaños</h1>
@@ -15,34 +25,42 @@
     <button id="btn-empezar" type="button">Abrir sorpresa</button>
   </header>
 
-  <!-- 2. Música (Mini YouTube para celular) -->
+  <!-- 2. Música MP3 Guardada + Animación por Canción -->
   <section id="musica">
     <h2>Canciones que me recuerdan a ti</h2>
     <div class="controles-musica">
       
-      <!-- Mini reproductor con tu canción ya cargada -->
-      <div id="mini-youtube">
-        <iframe 
-          id="video-youtube"
-          src="https://www.youtube-nocookie.com/embed/0ElD2qJ5ZoU" 
-          title="Mini YouTube"
-          frameborder="0" 
-          referrerpolicy="strict-origin-when-cross-origin"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-          allowfullscreen>
-        </iframe>
+      <!-- Escenario animado con vinilo, bailarines y ecualizador -->
+      <div class="escenario-baile">
+        <span class="bailarin" id="bailarin-1">💃</span>
+        
+        <div class="disco-vinilo" id="disco-vinilo">
+          <div class="centro-vinilo">🎵</div>
+        </div>
+
+        <span class="bailarin" id="bailarin-2">🕺</span>
       </div>
 
-      <!-- Cajita opcional por si quiere poner otra canción -->
-      <input 
-        type="text" 
-        id="input-cancion" 
-        placeholder="Pega otro link de YouTube o escribe una canción..."
-      >
-      <div class="botones-musica">
-        <button id="btn-play" type="button">▶ Reproducir aquí</button>
-        <button id="btn-buscar-yt" type="button">🔍 Buscar</button>
+      <div class="info-pista">
+        <p id="nombre-cancion">Selecciona o agrega una canción</p>
+        <small id="estado-fiesta">Dale Play para encender la fiesta</small>
+        <!-- Barras de ritmo animadas -->
+        <div class="ecualizador" id="ecualizador">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
       </div>
+
+      <!-- Reproductor MP3 -->
+      <audio id="reproductor-mp3" controls></audio>
+
+      <!-- Botón para agregar canciones MP3 y que queden guardadas -->
+      <label for="input-mp3-local" class="btn-subir-mp3">
+        ➕ Agregar canciones MP3 (se guardan solas)
+      </label>
+      <input type="file" id="input-mp3-local" accept="audio/*" multiple hidden>
+
+      <!-- Lista de canciones guardadas con botón de reproducir y borrar -->
+      <div id="lista-canciones" class="lista-canciones"></div>
 
     </div>
   </section>
@@ -79,37 +97,214 @@
     <p>Aquí va tu mensaje de cumpleaños...</p>
   </section>
 
-  <script src="script.js"></script>
-
   <script>
-    // --- MINI YOUTUBE ---
-    const inputCancion = document.getElementById("input-cancion");
-    const btnPlay = document.getElementById("btn-play");
-    const btnBuscarYt = document.getElementById("btn-buscar-yt");
-    const videoYoutube = document.getElementById("video-youtube");
+    // --- BASE DE DATOS LOCAL (INDEXEDDB) PARA QUE NO SE BORREN AL ACTUALIZAR ---
+    let db;
+    const solicitudDB = indexedDB.open("PlaylistCumpleDB", 1);
 
-    function obtenerIdYoutube(texto) {
-      const regex = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
-      const coincidencia = texto.match(regex);
-      return coincidencia ? coincidencia[1] : null;
+    solicitudDB.onupgradeneeded = function(e) {
+      db = e.target.result;
+      if (!db.objectStoreNames.contains("canciones")) {
+        db.createObjectStore("canciones", { keyPath: "id", autoIncrement: true });
+      }
+    };
+
+    solicitudDB.onsuccess = function(e) {
+      db = e.target.result;
+      cargarCancionesGuardadas();
+    };
+
+    // --- ELEMENTOS DE MÚSICA Y ANIMACIÓN ---
+    const reproductor = document.getElementById("reproductor-mp3");
+    const contenedorDisco = document.getElementById("contenedor-disco");
+    const lucesFiesta = document.getElementById("luces-fiesta");
+    const contenedorParticulas = document.getElementById("contenedor-particulas");
+    const bailarin1 = document.getElementById("bailarin-1");
+    const bailarin2 = document.getElementById("bailarin-2");
+    const discoVinilo = document.getElementById("disco-vinilo");
+    const ecualizador = document.getElementById("ecualizador");
+    const estadoFiesta = document.getElementById("estado-fiesta");
+    const nombreCancion = document.getElementById("nombre-cancion");
+    const inputMp3Local = document.getElementById("input-mp3-local");
+    const listaCancionesDiv = document.getElementById("lista-canciones");
+    const btnEmpezar = document.getElementById("btn-empezar");
+
+    let intervaloNotas = null;
+    let urlActual = null;
+    let idCancionActual = null;
+    let temaActual = 0;
+
+    // 3 ambientes visuales distintos para que cada canción tenga su propio estilo
+    const temasAnimacion = [
+      { nombre: "Modo Discoteca Pastel", simbolos: ["🎵", "🎶", "✨", "💖", "⭐"], claseLuz: "tema-disco" },
+      { nombre: "Modo Lluvia de Corazones", simbolos: ["❤️", "💕", "💗", "🌸", "🎶"], claseLuz: "tema-corazones" },
+      { nombre: "Modo Noche de Estrellas", simbolos: ["⭐", "🌟", "✨", "💫", "🎵"], claseLuz: "tema-estrellas" }
+    ];
+
+    function lanzarParticula() {
+      const tema = temasAnimacion[temaActual];
+      const nota = document.createElement("span");
+      nota.className = "particula-musica";
+      nota.textContent = tema.simbolos[Math.floor(Math.random() * tema.simbolos.length)];
+      nota.style.left = Math.random() * 90 + 5 + "vw";
+      nota.style.fontSize = (Math.random() * 14 + 18) + "px";
+      nota.style.animationDuration = (Math.random() * 2 + 2.8) + "s";
+
+      contenedorParticulas.appendChild(nota);
+      setTimeout(function() { nota.remove(); }, 4800);
     }
 
-    btnPlay.addEventListener("click", function() {
-      const valor = inputCancion.value.trim();
-      const id = obtenerIdYoutube(valor) || (valor.length === 11 ? valor : null);
+    function encenderFiesta() {
+      const tema = temasAnimacion[temaActual];
+      contenedorDisco.classList.add("activa");
+      lucesFiesta.className = "activa " + tema.claseLuz;
+      bailarin1.classList.add("bailando");
+      bailarin2.classList.add("bailando");
+      discoVinilo.classList.add("girando");
+      ecualizador.classList.add("activo");
+      estadoFiesta.textContent = "✨ " + tema.nombre + " ✨";
 
-      if (id) {
-        videoYoutube.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`;
-      } else if (valor !== "") {
-        window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(valor)}`, "_blank");
+      if (!intervaloNotas) {
+        lanzarParticula();
+        intervaloNotas = setInterval(lanzarParticula, 400);
       }
+    }
+
+    function apagarFiesta() {
+      contenedorDisco.classList.remove("activa");
+      lucesFiesta.className = "";
+      bailarin1.classList.remove("bailando");
+      bailarin2.classList.remove("bailando");
+      discoVinilo.classList.remove("girando");
+      ecualizador.classList.remove("activo");
+      estadoFiesta.textContent = "En pausa — Dale Play para continuar";
+
+      clearInterval(intervaloNotas);
+      intervaloNotas = null;
+    }
+
+    reproductor.addEventListener("play", encenderFiesta);
+    reproductor.addEventListener("pause", apagarFiesta);
+    reproductor.addEventListener("ended", apagarFiesta);
+
+    // Guardar archivos MP3 seleccionados en IndexedDB
+    inputMp3Local.addEventListener("change", function(evento) {
+      const archivos = Array.from(evento.target.files);
+      if (archivos.length === 0 || !db) return;
+
+      const transaccion = db.transaction(["canciones"], "readwrite");
+      const almacen = transaccion.objectStore("canciones");
+
+      archivos.forEach(function(archivo) {
+        const nombreLimpio = archivo.name.replace(/\.[^/.]+$/, "");
+        almacen.add({
+          nombre: nombreLimpio,
+          archivo: archivo,
+          tema: Math.floor(Math.random() * temasAnimacion.length)
+        });
+      });
+
+      transaccion.oncomplete = function() {
+        inputMp3Local.value = "";
+        cargarCancionesGuardadas(true);
+      };
     });
 
-    btnBuscarYt.addEventListener("click", function() {
-      const texto = inputCancion.value.trim();
-      if (texto !== "") {
-        window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(texto)}`, "_blank");
-      }
+    // Mostrar todas las canciones guardadas en pantalla
+    function cargarCancionesGuardadas(reproducirUltima) {
+      if (!db) return;
+      const transaccion = db.transaction(["canciones"], "readonly");
+      const almacen = transaccion.objectStore("canciones");
+      const peticion = almacen.getAll();
+
+      peticion.onsuccess = function() {
+        const canciones = peticion.result;
+        listaCancionesDiv.innerHTML = "";
+
+        if (canciones.length === 0) {
+          listaCancionesDiv.innerHTML = "<small class='sin-canciones'>Aún no hay canciones guardadas. Toca el botón de arriba para agregar.</small>";
+          return;
+        }
+
+        canciones.forEach(function(item, indice) {
+          const fila = document.createElement("div");
+          fila.className = "item-cancion" + (item.id === idCancionActual ? " activa" : "");
+
+          const btnTocar = document.createElement("button");
+          btnTocar.type = "button";
+          btnTocar.className = "btn-tocar-item";
+          btnTocar.textContent = "▶ " + item.nombre;
+          btnTocar.addEventListener("click", function() {
+            reproducirItem(item, indice);
+          });
+
+          const btnBorrar = document.createElement("button");
+          btnBorrar.type = "button";
+          btnBorrar.className = "btn-borrar-item";
+          btnBorrar.title = "Borrar canción";
+          btnBorrar.textContent = "🗑️";
+          btnBorrar.addEventListener("click", function() {
+            borrarCancion(item.id);
+          });
+
+          fila.appendChild(btnTocar);
+          fila.appendChild(btnBorrar);
+          listaCancionesDiv.appendChild(fila);
+        });
+
+        // Si recién agregaste una canción, la reproduce de una vez
+        if (reproducirUltima && canciones.length > 0) {
+          const ultima = canciones[canciones.length - 1];
+          reproducirItem(ultima, canciones.length - 1);
+        } else if (!reproductor.src && canciones.length > 0) {
+          // Al abrir o actualizar la página, deja lista la primera canción
+          prepararItem(canciones[0], 0);
+        }
+      };
+    }
+
+    function prepararItem(item, indice) {
+      if (urlActual) URL.revokeObjectURL(urlActual);
+      urlActual = URL.createObjectURL(item.archivo);
+      idCancionActual = item.id;
+      temaActual = indice % temasAnimacion.length;
+      reproductor.src = urlActual;
+      nombreCancion.textContent = "🎵 " + item.nombre;
+      marcarActivaEnLista();
+    }
+
+    function reproducirItem(item, indice) {
+      prepararItem(item, indice);
+      reproductor.play();
+    }
+
+    function marcarActivaEnLista() {
+      cargarCancionesGuardadas(false);
+    }
+
+    // Borrar canción de IndexedDB y actualizar lista
+    function borrarCancion(id) {
+      if (!db) return;
+      const transaccion = db.transaction(["canciones"], "readwrite");
+      const almacen = transaccion.objectStore("canciones");
+      almacen.delete(id);
+
+      transaccion.oncomplete = function() {
+        if (id === idCancionActual) {
+          reproductor.pause();
+          reproductor.removeAttribute("src");
+          reproductor.load();
+          idCancionActual = null;
+          nombreCancion.textContent = "Canción eliminada";
+          apagarFiesta();
+        }
+        cargarCancionesGuardadas(false);
+      };
+    }
+
+    // --- BOTÓN ABRIR SORPRESA (SOLO BAJA SUAVE, NO TOCA LA MÚSICA) ---
+    btnEmpezar.addEventListener("click", function() {
+      document.getElementById("musica").scrollIntoView({ behavior: "smooth" });
     });
 
     // --- CARPETA Y FOTOS AMPLIABLES ---
