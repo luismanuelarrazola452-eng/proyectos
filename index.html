@@ -40,6 +40,7 @@
 
         <div id="contenido-recuerdo" hidden>
           <img src="img/cita.jpeg" alt="Recuerdo especial" class="foto-mediana">
+          <img src="img/recuerdo.jpeg" alt="Recuerdo especial" class="foto-mediana">
           <p>Un recuerdo especial ❤️</p>
           <button id="btn-cerrar-recuerdo" type="button">
             Cerrar carpeta
@@ -62,7 +63,7 @@
     const btnRecuerdo = document.getElementById("btn-recuerdo");
     const contenidoRecuerdo = document.getElementById("contenido-recuerdo");
     const btnCerrarRecuerdo = document.getElementById("btn-cerrar-recuerdo");
-    const fotoRecuerdo = document.querySelector(".foto-mediana");
+    const fotosRecuerdo = document.querySelectorAll(".foto-mediana");
 
     // Abrir carpeta
     btnRecuerdo.addEventListener("click", function() {
@@ -70,16 +71,20 @@
       btnRecuerdo.hidden = true;
     });
 
-    // Cerrar carpeta (también quita el zoom si la foto quedó agrandada)
+    // Cerrar carpeta (quita el zoom de todas las fotos)
     btnCerrarRecuerdo.addEventListener("click", function() {
       contenidoRecuerdo.hidden = true;
       btnRecuerdo.hidden = false;
-      fotoRecuerdo.classList.remove("agrandada");
+      fotosRecuerdo.forEach(function(foto) {
+        foto.classList.remove("agrandada");
+      });
     });
 
-    // Agrandar o achicar la foto al tocarla en el celular
-    fotoRecuerdo.addEventListener("click", function() {
-      fotoRecuerdo.classList.toggle("agrandada");
+    // Agrandar o achicar cualquier foto al tocarla
+    fotosRecuerdo.forEach(function(foto) {
+      foto.addEventListener("click", function() {
+        foto.classList.toggle("agrandada");
+      });
     });
   </script>
 
