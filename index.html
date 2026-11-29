@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Feliz Cumpleaños</title>
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="Style.css">
 </head>
 <body>
 
@@ -13,7 +13,6 @@
     <h1>Feliz Cumpleaños</h1>
     <p>Hice este pequeño rincón pensando en ti.</p>
     <button id="btn-empezar">Abrir sorpresa</button>
-    <link rel="stylesheet" href="Style.css">
   </header>
 
   <!-- 2. Música -->
@@ -29,12 +28,25 @@
   <!-- 3. Galería -->
   <section id="galeria">
     <h2>Momentos y recuerdos</h2>
+
     <div class="grid-fotos">
       <div class="tarjeta-foto">
-        <img src="assets/img/foto1.jpg" alt="Recuerdo 1">
-        <p>Descripción corta de este momento.</p>
+        
+        <button id="btn-recuerdo" type="button">
+          <span>📁</span>
+          <p>Mis recuerdos</p>
+          <small>Haz clic para abrir</small>
+        </button>
+
+        <div id="contenido-recuerdo" hidden>
+          <img src="image/gojo.jpg" alt="Recuerdo especial" class="foto-mediana">
+          <p>Un recuerdo especial ❤️</p>
+          <button id="btn-cerrar-recuerdo" type="button">
+            Cerrar carpeta
+          </button>
+        </div>
+
       </div>
-      <!-- Pueden duplicar esta tarjeta para más fotos -->
     </div>
   </section>
 
@@ -44,6 +56,32 @@
     <p>Aquí va tu mensaje de cumpleaños...</p>
   </section>
 
-  <script src="js/main.js"></script>
+  <script src="script.js"></script>
+
+  <script>
+    const btnRecuerdo = document.getElementById("btn-recuerdo");
+    const contenidoRecuerdo = document.getElementById("contenido-recuerdo");
+    const btnCerrarRecuerdo = document.getElementById("btn-cerrar-recuerdo");
+    const fotoRecuerdo = document.querySelector(".foto-mediana");
+
+    // Abrir carpeta
+    btnRecuerdo.addEventListener("click", function() {
+      contenidoRecuerdo.hidden = false;
+      btnRecuerdo.hidden = true;
+    });
+
+    // Cerrar carpeta (también quita el zoom si la foto quedó agrandada)
+    btnCerrarRecuerdo.addEventListener("click", function() {
+      contenidoRecuerdo.hidden = true;
+      btnRecuerdo.hidden = false;
+      fotoRecuerdo.classList.remove("agrandada");
+    });
+
+    // Agrandar o achicar la foto al tocarla en el celular
+    fotoRecuerdo.addEventListener("click", function() {
+      fotoRecuerdo.classList.toggle("agrandada");
+    });
+  </script>
+
 </body>
 </html>
